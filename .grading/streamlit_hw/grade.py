@@ -266,13 +266,13 @@ def grade(name, repo_url, users, app_password=None):
             a3_note.append("no pyproject.toml")
         rep.add("A3", 3, "`pyproject.toml` (Python 3.13, streamlit, boto3) and `uv.lock`", a3, "; ".join(a3_note))
         gi = (repo / ".gitignore").read_text(errors="replace") if (repo / ".gitignore").exists() else ""
-        rep.add("A4", 2, "`.gitignore` covers `.streamlit/secrets.toml`", re.search(r"(?m)^\s*/?(\.streamlit/?(secrets\.toml)?|secrets\.toml|\*\.toml)\s*$", gi))
+        rep.add("A4", 2, "`.gitignore` covers `.env`", re.search(r"(?m)^\s*/?(\.env\*?|\*\.env)\s*$", gi))
         app_url = re.search(r"https://[\w.-]+\.streamlit\.app\S*", sections.get("App", ""))
         rep.add("A5", 2, "`## App` links to a `*.streamlit.app` URL", app_url, app_url[0] if app_url else "")
 
         # --- B. Security -----------------------------------------------------------------
-        b1 = all(re.search(p, all_code) for p in [r"st\.secrets", r"st\.stop\(\)", r"type\s*=\s*[\"']password[\"']"])
-        rep.add("B1", 4, "Login from `st.secrets` + `st.stop()`", b1, "TA: confirm the live app asks for a login", heuristic=True)
+        b1 = all(re.search(p, all_code) for p in [r"os\.(environ|getenv)", r"st\.stop\(\)", r"type\s*=\s*[\"']password[\"']"])
+        rep.add("B1", 4, "Login from environment variables + `st.stop()`", b1, "TA: confirm the live app asks for a login", heuristic=True)
         if not b1:
             rep.penalties.append("**No login gate found in the code** (TA: confirm on the live app before applying)")
         explicit_keys = re.search(r"aws_(access_key_id|secret_access_key)\s*=", all_code)
