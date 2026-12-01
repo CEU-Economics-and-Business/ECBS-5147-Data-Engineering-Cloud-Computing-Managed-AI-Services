@@ -34,7 +34,8 @@ found.
 
 ## 2. The app
 
-- Calls **at least 3 AWS services** with boto3 (4 for a group of 3) out of Bedrock
+- Calls **at least 3 AWS services** with boto3 (4 for a group of 3; one fewer if you also use a
+  third-party API, see below) out of Bedrock
   (`bedrock-runtime`), Comprehend, Translate, Transcribe, Textract, Rekognition, Polly, S3.
   If you want to use another AWS Service, let me know so we can give you access.  
 - Has an **"Under the hood" panel** listing every AWS call (service, operation, request ID, latency,
@@ -42,8 +43,11 @@ found.
 
 Non-AWS APIs ([Exa](https://exa.ai), [fal.ai](https://fal.ai),
 [Hugging Face](https://huggingface.co/docs/huggingface_hub/guides/inference) or others) are fine on their
-free tiers. One of them can replace one AWS service: 2 AWS services + 1 third-party API is enough
-(3 + 1 for a group of 3).
+free tiers, and you can use as many as you like. But **you always need at least 2 AWS services**
+(3 for a group of 3), however many third-party APIs you use:
+
+- no third-party API: at least 3 AWS services (4 for a group of 3)
+- one or more third-party APIs: at least 2 AWS services (3 for a group of 3)
 
 ### AWS rules
 
@@ -113,7 +117,7 @@ Each item is a yes/no check against your repo and our AWS logs.
 | B1 | 5 | Login with the username and password from environment variables, `st.stop()` before anything else |
 | B2 | 4 | No keys in the code (no `aws_access_key_id` / `aws_secret_access_key` arguments) |
 | **C** | **29** | **AWS through the API** |
-| C1 | 8 | At least 3 services (4 for a group of 3) from the list above, or one fewer plus a third-party API |
+| C1 | 8 | At least 3 AWS services, or at least 2 AWS services plus any third-party APIs (one more AWS service for a group of 3) |
 | C2 | 3 | Region `eu-west-1`, only the allowed Bedrock models |
 | C3 | 5 | `ClientError` is caught and the error code is shown |
 | C4 | 8 | "Under the hood" panel with service, operation, request ID and latency for each call |
