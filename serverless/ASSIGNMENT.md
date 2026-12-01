@@ -82,14 +82,19 @@ Use uv: commit `pyproject.toml` (`requires-python = ">=3.13"`) and `uv.lock`. Pu
 
 ## 3. Results
 
-Run the analysis with the app and commit your findings in the README.
+Run the analysis with the app and commit your findings in the README. Your app must make **at
+least 30 successful AWS calls** in total, and **at least 5 to each AWS service** you use.
 
 ## 4. README
 
 The README is your report. Use these headings: `## Team` (who owns which AWS service), `## App`
 (the Streamlit link), `## Problem`, `## Data` (with links), `## Method` (which service does what),
-`## Results` (at least 3 charts or tables), `## Conclusion`, and `## Costs` (per service, with a
-total, e.g. "Comprehend on ~1,200 words, 10 times: $0.12"). Don't put the app password in it.
+`## Results` (at least 3 charts or tables), `## Conclusion`, and `## Costs`. Don't put the app
+password in it.
+
+In `## Costs`, estimate what developing and running this app cost on AWS, including all your trial
+and error: one line per service, plus a total, e.g. "Comprehend on ~1,200 words, 10 times: $0.12".
+The total must stay under $5.
 
 ## Grading (100 points)
 
@@ -114,7 +119,6 @@ Each item is a yes/no check against your repo and our AWS logs.
 | C6 | 4 | A cost estimate per call, from a price table in the code |
 | **D** | **20** | **Results** |
 | D2 | 6 | 30+ successful calls, 5+ per service |
-| D3 | 6 | The request IDs are in CloudTrail under your group's AWS users |
 | D4 | 4 | A new access key (created after 1 Dec 2026) was used for AWS AI calls |
 | **E** | **25** | **README** |
 | E1 | 3 | `## Team`: members and the service each owns |
@@ -123,7 +127,7 @@ Each item is a yes/no check against your repo and our AWS logs.
 | E4 | 4 | `## Method`: which service does what |
 | E6 | 8 | `## Results` has 3+ charts or tables |
 | E7 | 2 | `## Conclusion` states what you found |
-| E8 | 2 | `## Costs` per service, total under $5 |
+| E8 | 2 | `## Costs`: the approximate cost of developing the app, per service, total under $5 |
 
 **Deductions:** −50% for a missing login or a leaked key (whole group, applied once). Late
 submissions lose 1% per hour.
