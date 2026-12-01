@@ -11,4 +11,4 @@ AWS_PROFILE=ceu ./grade.py --batch submissions.csv   # name,repo,aws_users,app_p
 
 Reports go to `reports/<name>.md` (gitignored). Items marked *heuristic* and the "no login"
 penalty need a TA to confirm on the live app. CloudTrail event history only goes back 90 days,
-so grade before mid-March 2027, and before students delete their app keys (D4).
+so grade before mid-March 2027, and before students delete their app keys (D2).

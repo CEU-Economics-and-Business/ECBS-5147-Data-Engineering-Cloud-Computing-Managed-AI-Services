@@ -7,7 +7,7 @@
 Grade Homework 3 (serverless/ASSIGNMENT.md) by reading the repository and AWS, never the UI.
 
 Student code is never executed: the repository is cloned and analysed as text. AWS checks
-(CloudTrail request IDs, the dedicated app key) use the admin profile.
+(CloudTrail call counts, the dedicated app key) use the admin profile.
 
     AWS_PROFILE=ceu ./grade.py --repo https://github.com/org/repo \
         --aws-user a@student.ceu.edu --aws-user b@student.ceu.edu [--app-password PW] [--name group1]
@@ -21,7 +21,6 @@ matches on the code; the TA confirms them when they meet the group.
 
 import argparse
 import csv
-import io
 import json
 import re
 import subprocess
@@ -43,6 +42,13 @@ REPORTS_DIR = Path(__file__).parent / "reports"
 AI_SERVICES = {"bedrock-runtime", "comprehend", "translate", "transcribe", "textract", "rekognition", "polly"}
 # Service names as they appear in get_access_key_last_used / CloudTrail
 AI_SERVICES_IAM = {"bedrock", "comprehend", "translate", "transcribe", "textract", "rekognition", "polly"}
+# boto3 client name -> CloudTrail eventSource prefix
+EVENT_SOURCE = {"bedrock-runtime": "bedrock", "comprehend": "comprehend", "translate": "translate", "transcribe": "transcribe",
+                "textract": "textract", "rekognition": "rekognition", "polly": "polly"}
+THIRD_PARTY_RE = re.compile(
+    r"(?i)\b(?:exa_py|api\.exa\.ai|fal_client|fal\.run|huggingface_hub|InferenceClient|api-inference\.huggingface\.co|router\.huggingface\.co"
+    r"|openai|anthropic|groq|replicate|cohere|mistralai|google\.genai|api\.together\.xyz|openrouter\.ai)\b"
+)
 ALLOWED_MODELS = {
     "eu.amazon.nova-micro-v1:0",
     "eu.amazon.nova-lite-v1:0",
@@ -56,27 +62,6 @@ MODEL_ID_RE = re.compile(
 )
 REGION_RE = re.compile(r"""["']((?:us|eu|ap|ca|sa|me|af|il|mx)-(?:north|south|east|west|central|northeast|southeast|northwest|southwest)-\d)["']""")
 CLIENT_RE = re.compile(r"""\.client\(\s*(?:service_name\s*=\s*)?["']([a-z0-9-]+)["']""")
-MULTI_STEP = {
-    "start_transcription_job": "get_transcription_job",
-    "start_document_text_detection": "get_document_text_detection",
-    "start_document_analysis": "get_document_analysis",
-    "start_expense_analysis": "get_expense_analysis",
-    "start_lending_analysis": "get_lending_analysis",
-    "start_label_detection": "get_label_detection",
-    "start_face_detection": "get_face_detection",
-    "start_text_detection": "get_text_detection",
-    "start_content_moderation": "get_content_moderation",
-    "start_celebrity_recognition": "get_celebrity_recognition",
-    "start_segment_detection": "get_segment_detection",
-    "start_person_tracking": "get_person_tracking",
-    "start_speech_synthesis_task": "get_speech_synthesis_task",
-    "start_sentiment_detection_job": "describe_sentiment_detection_job",
-    "start_entities_detection_job": "describe_entities_detection_job",
-    "start_key_phrases_detection_job": "describe_key_phrases_detection_job",
-    "start_text_translation_job": "describe_text_translation_job",
-}
-DONE_STATUSES = {"COMPLETED", "SUCCEEDED"}
-CALLS_COLUMNS = ["timestamp", "service", "operation", "request_id", "success", "latency_ms", "est_cost_usd", "job_id", "job_status"]
 README_SECTIONS = ["Team", "App", "Problem", "Data", "Method", "Results", "Conclusion", "Costs"]
 SERVICE_WORDS = re.compile(r"bedrock|comprehend|translate|transcribe|textract|rekognition|polly", re.I)
 
@@ -160,18 +145,6 @@ def readme_sections(text):
 
 def words(text):
     return len(re.findall(r"\w+", text))
-
-
-def read_csv(path):
-    if not path.exists():
-        return None, []
-    rows = list(csv.DictReader(io.StringIO(path.read_text(errors="replace"))))
-    header = list(rows[0].keys()) if rows else next(csv.reader([path.read_text(errors="replace").splitlines()[0]]), [])
-    return [h.strip() for h in header], rows
-
-
-def truthy(v):
-    return str(v).strip().lower() in {"true", "1", "yes", "y"}
 
 
 def scan_secrets(repo_dir, app_password):
@@ -264,7 +237,7 @@ def grade(name, repo_url, users, app_password=None):
                 a3_note.append(f"unreadable pyproject.toml: {e}")
         else:
             a3_note.append("no pyproject.toml")
-        rep.add("A3", 3, "`pyproject.toml` (Python 3.13, streamlit, boto3) and `uv.lock`", a3, "; ".join(a3_note))
+        rep.add("A3", 4, "`pyproject.toml` (Python 3.13, streamlit, boto3) and `uv.lock`", a3, "; ".join(a3_note))
         gi = (repo / ".gitignore").read_text(errors="replace") if (repo / ".gitignore").exists() else ""
         rep.add("A4", 2, "`.gitignore` covers `.env`", re.search(r"(?m)^\s*/?(\.env\*?|\*\.env)\s*$", gi))
         app_url = re.search(r"https://[\w.-]+\.streamlit\.app\S*", sections.get("App", ""))
@@ -272,97 +245,71 @@ def grade(name, repo_url, users, app_password=None):
 
         # --- B. Security -----------------------------------------------------------------
         b1 = all(re.search(p, all_code) for p in [r"os\.(environ|getenv)", r"st\.stop\(\)", r"type\s*=\s*[\"']password[\"']"])
-        rep.add("B1", 4, "Login from environment variables + `st.stop()`", b1, "TA: confirm the live app asks for a login", heuristic=True)
+        rep.add("B1", 5, "Login from environment variables + `st.stop()`", b1, "TA: confirm the live app asks for a login", heuristic=True)
         if not b1:
             rep.penalties.append("**No login gate found in the code** (TA: confirm on the live app before applying)")
         explicit_keys = re.search(r"aws_(access_key_id|secret_access_key)\s*=", all_code)
-        rep.add("B2", 3, "No credentials passed to boto3", not explicit_keys, explicit_keys[0] if explicit_keys else "")
-        b3 = "session_state" in all_code and re.search(r"(?i)(max|limit)\w*_?calls|calls\w*_?(max|limit)|call_?limit|max_?api", all_code)
-        rep.add("B3", 3, "AWS calls per session are limited", b3, heuristic=True)
+        rep.add("B2", 4, "No credentials passed to boto3", not explicit_keys, explicit_keys[0] if explicit_keys else "")
 
         # --- C. Using AWS through the API ------------------------------------------------
         # Clients are often created through a helper (get_client("comprehend")), so also count quoted service names.
         clients = set(CLIENT_RE.findall(all_code)) | {s for s in AI_SERVICES | {"s3"} if re.search(rf"[\"']{s}[\"']", all_code)}
-        ai_clients = clients & AI_SERVICES
-        rep.add("C1", 6, f"At least {n_services} allowed AWS services besides S3", len(ai_clients) >= n_services, ", ".join(sorted(clients)) or "no boto3 clients")
+        aws_services = clients & (AI_SERVICES | {"s3"})
+        third_party = sorted({m.lower() for m in THIRD_PARTY_RE.findall(all_code)})
+        c1 = len(aws_services) >= n_services or (len(aws_services) >= n_services - 1 and third_party)
+        rep.add("C1", 8, f"At least {n_services} services, or {n_services - 1} AWS + a third-party API", c1,
+                f"AWS: {', '.join(sorted(aws_services)) or 'none'}; third-party: {', '.join(third_party) or 'none'}",
+                heuristic=len(aws_services) < n_services)
         other_regions = set(REGION_RE.findall(all_code)) - {REGION}
         bad_models = {m for m in MODEL_ID_RE.findall(all_code) if m not in ALLOWED_MODELS}
         rep.add("C2", 3, "`eu-west-1` only, allowed Bedrock models only", not other_regions and not bad_models,
                 "; ".join(filter(None, [f"other regions: {sorted(other_regions)}" if other_regions else "", f"models: {sorted(bad_models)}" if bad_models else ""])))
-        pairs = [(s, g) for s, g in MULTI_STEP.items() if re.search(rf"\.{s}\(", all_code) and re.search(rf"\.{g}\(|get_waiter\(", all_code)]
-        polls = re.search(r"\bwhile\b|get_waiter\(", all_code)
-        s3_handoff = "s3" in clients and re.search(r"\.(upload_file|upload_fileobj|put_object)\(", all_code)
-        rep.add("C3", 8, "Multi-step operation (start → poll → result, via S3)", pairs and polls and s3_handoff,
-                f"pairs: {[s for s, _ in pairs]}, polling: {bool(polls)}, S3 upload: {bool(s3_handoff)}")
-        rep.add("C4", 4, "`ClientError` caught and the error code shown",
+        rep.add("C3", 5, "`ClientError` caught and the error code shown",
                 re.search(r"except\s*\(?[^:]*ClientError", all_code) and re.search(r"\[[\"']Error[\"']\]\s*\[[\"']Code[\"']\]|\.get\([\"']Error[\"']", all_code))
-        c5 = re.search(r"(?i)under[ _-]the[ _-]hood", all_code) and re.search(r"RequestId", all_code) and re.search(r"perf_counter|monotonic|time\.time\(", all_code)
-        rep.add("C5", 6, "\"Under the hood\" panel with request ID and latency", c5, heuristic=True)
-        c6 = re.search(r"(?i)(price|pricing)\w*\s*=\s*\{", all_code) and re.search(r"(?i)est\w*_cost|cost_usd", all_code)
-        rep.add("C6", 4, "Per-call cost estimate from a price table", c6, heuristic=True)
-        rep.add("C7", 2, "Caching (`st.cache_data` / `st.cache_resource`)", re.search(r"st\.cache_(data|resource)", all_code))
-        rep.add("C8", 2, "`st.download_button`", re.search(r"st\.download_button\(", all_code))
+        c4 = re.search(r"(?i)under[ _-]the[ _-]hood", all_code) and re.search(r"RequestId", all_code) and re.search(r"perf_counter|monotonic|time\.time\(", all_code)
+        rep.add("C4", 8, "\"Under the hood\" panel with request ID and latency", c4, heuristic=True)
+        c5 = re.search(r"(?i)(price|pricing)\w*\s*=\s*\{", all_code) and re.search(r"(?i)est\w*_cost|cost_usd", all_code)
+        rep.add("C5", 5, "Per-call cost estimate from a price table", c5, heuristic=True)
 
-        # --- D. Results ------------------------------------------------------------------
-        res_header, res_rows = read_csv(repo / "results" / "results.csv")
-        calls_header, calls = read_csv(repo / "results" / "calls.csv")
-        d1_missing = ([] if res_header and {"item_id", "group"} <= set(res_header) else ["results.csv: item_id/group"]) + \
-                     ([] if calls_header and set(CALLS_COLUMNS) <= set(calls_header) else [f"calls.csv: {sorted(set(CALLS_COLUMNS) - set(calls_header or []))}"])
-        rep.add("D1", 4, "`results/results.csv` and `results/calls.csv` with required columns", not d1_missing, "; ".join(d1_missing))
-
-        ok_calls = [c for c in calls if truthy(c.get("success"))]
-        per_service = {}
-        for c in ok_calls:
-            per_service[c.get("service", "").strip()] = per_service.get(c.get("service", "").strip(), 0) + 1
-        ai_counts = {s: n for s, n in per_service.items() if s in AI_SERVICES}
-        services_5 = [s for s, n in ai_counts.items() if n >= 5]
-        started = {c.get("job_id") for c in ok_calls if c.get("operation", "").startswith("start_") and c.get("job_id")}
-        completed = {c.get("job_id") for c in ok_calls if c.get("job_id") in started and not c.get("operation", "").startswith("start_")
-                     and c.get("job_status", "").strip().upper() in DONE_STATUSES}
-        d2 = len(ok_calls) >= 30 and len(services_5) >= n_services and len(completed) >= 2
-        rep.add("D2", 6, f"≥30 successful calls, ≥5 each for {n_services} services, ≥2 completed jobs", d2,
-                f"{len(ok_calls)} successful; per service {dict(sorted(per_service.items()))}; completed jobs {len(completed)}")
-
-        # CloudTrail: S3 object calls are data events and are not in the event history.
+        # --- D. AWS usage (CloudTrail) ---------------------------------------------------
+        # S3 object calls are data events and are not in the event history, so S3 is not
+        # required to reach 5 calls; its count (bucket-level calls only) is an approximation.
         try:
             events = cloudtrail_events(users)
-            trail_ids = {e.get("requestID") for e in events}
-            to_check = {c["request_id"].strip() for c in ok_calls if c.get("service", "").strip() in AI_SERVICES and c.get("request_id", "").strip()}
-            found = to_check & trail_ids
-            ratio = len(found) / len(to_check) if to_check else 0
-            rep.add("D3", 6, "Request IDs found in CloudTrail under the group's users", to_check and ratio >= 0.9,
-                    f"{len(found)}/{len(to_check)} AI-service request IDs found ({ratio:.0%}); {len(events)} events for the group since {HOMEWORK_START:%Y-%m-%d}")
-            d4, d4_note = app_key_used(users)
-            rep.add("D4", 4, "Dedicated app key created after 1 Dec and used for AI services", d4, d4_note)
-            spend_note = ", ".join(f"{k}: {v}" for k, v in sorted(_count(e.get("eventSource", "").split(".")[0] for e in events).items()))
-            rep.warnings.append(f"CloudTrail calls by source: {spend_note or 'none'}")
+            api_calls = [e for e in events if "boto" in e.get("userAgent", "").lower() and not e.get("errorCode")]
+            per_source = _count(e.get("eventSource", "").split(".")[0] for e in api_calls)
+            required = {EVENT_SOURCE[s] for s in aws_services if s in EVENT_SOURCE}
+            short = sorted(s for s in required if per_source.get(s, 0) < 5)
+            rep.add("D1", 8, "≥30 successful AWS calls, ≥5 per AWS service (CloudTrail)", len(api_calls) >= 30 and not short,
+                    f"{len(api_calls)} successful boto3 calls since {HOMEWORK_START:%Y-%m-%d}; per service {dict(sorted(per_source.items()))}"
+                    + (f"; under 5: {short}" if short else "") + "; S3 counts are approximate", heuristic=True)
+            d2, d2_note = app_key_used(users)
+            rep.add("D2", 5, "Dedicated app key created after 1 Dec and used for AI services", d2, d2_note)
         except Exception as e:  # missing credentials, throttling, ...
-            rep.add("D3", 6, "Request IDs found in CloudTrail", False, f"AWS check failed: {e}")
-            rep.add("D4", 4, "Dedicated app key", False, f"AWS check failed: {e}")
+            rep.add("D1", 8, "≥30 successful AWS calls (CloudTrail)", False, f"AWS check failed: {e}")
+            rep.add("D2", 5, "Dedicated app key", False, f"AWS check failed: {e}")
 
         # --- E. README report ------------------------------------------------------------
         missing = [s for s in README_SECTIONS if s not in sections]
         if missing:
             rep.warnings.append(f"README sections missing or misspelled: {missing}; found {list(sections)}")
         team = sections.get("Team", "")
-        rep.add("E1", 3, "`## Team`: members and the service each owns", words(team) >= 5 and SERVICE_WORDS.search(team))
-        rep.add("E2", 3, "`## Problem`", words(sections.get("Problem", "")) >= 30, f"{words(sections.get('Problem', ''))} words")
+        rep.add("E1", 4, "`## Team`: members and the service each owns", words(team) >= 5 and SERVICE_WORDS.search(team))
+        rep.add("E2", 4, "`## Problem`", words(sections.get("Problem", "")) >= 30, f"{words(sections.get('Problem', ''))} words")
         data = sections.get("Data", "")
-        rep.add("E3", 3, "`## Data` with links", words(data) >= 8 and re.search(r"https?://", data))
+        rep.add("E3", 4, "`## Data` with links", words(data) >= 8 and re.search(r"https?://", data))
         method = sections.get("Method", "")
-        rep.add("E4", 4, "`## Method`: which service does what", words(method) >= 50 and len(set(m.lower() for m in SERVICE_WORDS.findall(method))) >= min(n_services, 3),
+        rep.add("E4", 5, "`## Method`: which service does what", words(method) >= 50 and len(set(m.lower() for m in SERVICE_WORDS.findall(method))) >= min(n_services - 1, 3),
                 f"services named: {sorted(set(m.lower() for m in SERVICE_WORDS.findall(method)))}")
-        groups = _count(r.get("group", "").strip() for r in res_rows if r.get("group", "").strip())
-        rep.add("E5", 4, "≥2 groups with ≥5 items each in `results.csv`", sum(1 for n in groups.values() if n >= 5) >= 2, str(dict(groups)))
         results = sections.get("Results", "")
         images = [p for p in re.findall(r"!\[[^\]]*\]\(([^)\s]+)", results) + re.findall(r"<img[^>]+src=[\"']([^\"']+)", results)
                   if p.startswith("http") or (readme_path.parent / p).exists()]
         tables = len(re.findall(r"(?m)^\s*\|?\s*:?-{3,}:?\s*\|", results))
-        rep.add("E6", 4, "`## Results`: ≥3 charts or tables", len(images) + tables >= 3, f"{len(images)} images, {tables} tables")
-        rep.add("E7", 2, "`## Conclusion`", words(sections.get("Conclusion", "")) >= 30, f"{words(sections.get('Conclusion', ''))} words")
+        rep.add("E5", 15, "`## Results`: ≥3 charts or tables", len(images) + tables >= 3, f"{len(images)} images, {tables} tables")
+        rep.add("E6", 3, "`## Conclusion`", words(sections.get("Conclusion", "")) >= 30, f"{words(sections.get('Conclusion', ''))} words")
         costs = sections.get("Costs", "")
         totals = [float(x) for x in re.findall(r"(?i)total[^\n$]*\$\s*([\d.]+)", costs)]
-        rep.add("E8", 2, "`## Costs` per service, total under $5", totals and totals[-1] < 5 and len(re.findall(r"\$\s*[\d.]+", costs)) >= 2,
+        rep.add("E7", 3, "`## Costs` per service, total under $5", totals and totals[-1] < 5 and len(re.findall(r"\$\s*[\d.]+", costs)) >= 2,
                 f"total: ${totals[-1]}" if totals else "no 'total … $x' found")
     return rep
 
