@@ -1,0 +1,26 @@
+# Serverless: using AWS from Python
+
+Set up your credentials first: [AWS.md](AWS.md).
+
+## Notebooks
+
+| Notebook | Service |
+|---|---|
+| [1_s3.ipynb](1_s3.ipynb) | S3: buckets and files |
+| [2_translate.ipynb](2_translate.ipynb) | Translate |
+| [3_web_scraping.ipynb](3_web_scraping.ipynb) | Web scraping (no AWS) |
+| [4_comprehend.ipynb](4_comprehend.ipynb) | Comprehend: sentiment, entities, key phrases |
+| [5_rekognition.ipynb](5_rekognition.ipynb) | Rekognition: images |
+| [bedrock-example.ipynb](bedrock-example.ipynb) | Bedrock: LLMs |
+
+## Streamlit example apps
+
+Minimal Streamlit apps that call AWS with keys from environment variables, behind a login. Use
+them as a starting point for the homework, and deploy them to Streamlit Community Cloud.
+
+- [streamlit-s3-list](https://github.com/CEU-Economics-and-Business/streamlit-s3-list): lists your S3 buckets
+- [streamlit-s3-upload](https://github.com/CEU-Economics-and-Business/streamlit-s3-upload): uploads a file to a bucket and lists its files
+
+## Homework
+
+[ASSIGNMENT.md](ASSIGNMENT.md)
