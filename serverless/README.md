@@ -21,6 +21,27 @@ them as a starting point for the homework, and deploy them to Streamlit Communit
 - [streamlit-s3-list](https://github.com/CEU-Economics-and-Business/streamlit-s3-list): lists your S3 buckets
 - [streamlit-s3-upload](https://github.com/CEU-Economics-and-Business/streamlit-s3-upload): uploads a file to a bucket and lists its files
 
+## Setting environment variables
+
+macOS / Linux (bash, zsh), for a single command:
+
+```bash
+APP_USERNAME=admin APP_PASSWORD=secret uv run streamlit run streamlit_app.py
+```
+
+Windows PowerShell (the variables stay set until you close the window):
+
+```powershell
+$env:APP_USERNAME = "admin"; $env:APP_PASSWORD = "secret"
+uv run streamlit run streamlit_app.py
+```
+
+Works everywhere: put the variables in a `.env` file (`KEY="value"` per line, gitignored) and run
+
+```
+uv run --env-file .env streamlit run streamlit_app.py
+```
+
 ## Homework
 
 [ASSIGNMENT.md](ASSIGNMENT.md)
