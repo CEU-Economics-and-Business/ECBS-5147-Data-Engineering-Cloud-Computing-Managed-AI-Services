@@ -18,8 +18,8 @@ Set up your credentials first: [AWS.md](AWS.md).
 Minimal Streamlit apps that call AWS with keys from environment variables, behind a login. Use
 them as a starting point for the homework, and deploy them to Streamlit Community Cloud.
 
-- [streamlit-s3-list](https://github.com/CEU-Economics-and-Business/streamlit-s3-list): lists your S3 buckets
-- [streamlit-s3-upload](https://github.com/CEU-Economics-and-Business/streamlit-s3-upload): uploads a file to a bucket and lists its files
+- [ECBS-5147-DE1-streamlit-s3-list](https://github.com/CEU-Economics-and-Business/ECBS-5147-DE1-streamlit-s3-list): lists your S3 buckets
+- [ECBS-5147-DE1-streamlit-s3-upload](https://github.com/CEU-Economics-and-Business/ECBS-5147-DE1-streamlit-s3-upload): uploads a file to a bucket and lists its files
 
 ## Setting environment variables
 
