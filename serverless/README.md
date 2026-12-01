@@ -36,11 +36,18 @@ $env:APP_USERNAME = "admin"; $env:APP_PASSWORD = "secret"
 uv run streamlit run streamlit_app.py
 ```
 
-Works everywhere: put the variables in a `.env` file (`KEY="value"` per line, gitignored) and run
+Works everywhere, and the same lines go into *App settings → Secrets* on Streamlit Cloud:
 
 ```
-uv run --env-file .env streamlit run streamlit_app.py
+AWS_ACCESS_KEY_ID = "..."
+AWS_SECRET_ACCESS_KEY = "..."
+AWS_DEFAULT_REGION = "eu-west-1"
+APP_USERNAME = "..."
+APP_PASSWORD = "..."
 ```
+
+Locally, keep the same lines in a `.env` file (add it to `.gitignore` before your first commit) and
+run `uv run --env-file .env streamlit run streamlit_app.py`.
 
 ## Homework
 
