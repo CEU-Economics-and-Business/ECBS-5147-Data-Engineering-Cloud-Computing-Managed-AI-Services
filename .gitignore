@@ -33,3 +33,6 @@ homework/*
 
 # Student repo list (personal data, kept local only)
 repos.txt
+
+# Grading reports contain student data
+.grading/*/reports/
