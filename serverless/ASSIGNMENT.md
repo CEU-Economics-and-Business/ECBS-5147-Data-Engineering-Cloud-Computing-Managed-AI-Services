@@ -5,7 +5,7 @@
 **Effort:** 2-3 hours per person.
 
 Come up with a real-world use case / question, build a Streamlit app that answers it using AWS AI services through boto3, deploy
-it to Streamlit Community Cloud, run your analysis with it, and write up the results in your README.
+it to Streamlit Community Cloud, run your analysis with it, create charts or tables based on your analysis and write up the results in your README.
 
 You can have Claude, ChatGPT or another AI write all the code. We grade what your app does with AWS and what results you
 found.
@@ -14,14 +14,6 @@ found.
 > **You lose 50% of your score** if your app works **without logging in**, or if **any key leaks**
 > (AWS, Exa, fal.ai, Hugging Face, your `.env`) into your repo, **including git history**,
 > your README or a screenshot. If a key leaks, delete it in IAM right away and tell us.
-
-## In-class warm-up (optional)
-
-- Scrape an English news article and check its sentiment in Python.
-- Compare it with a similar article from another site (CNN vs. Fox News).
-- Translate a similar non-English article with Amazon Translate and compare the sentiments.
-- Download a news video from two YouTube channels as mp3 (see the yt-dlp Python package), transcribe them with Amazon Transcribe
-  through the API, and compare the sentiments.
 
 ## 1. Use case examples
 
@@ -41,13 +33,17 @@ found.
 - Has an **"Under the hood" panel** listing every AWS call (service, operation, request ID, latency,
   **estimated cost**) and putting it on the screen.
 
+## 3. Other Assets
+You can use a Jupyter notebook or pure Python scripts for creating tables or charts for the assignment. 
+You must have 3 charts or tables displayed in your results. Add these notebooks/scripts to the repository, too, and link them from the Readme.
+
 Non-AWS APIs ([Exa](https://exa.ai), [fal.ai](https://fal.ai),
 [Hugging Face](https://huggingface.co/docs/huggingface_hub/guides/inference) or others) are fine on their
 free tiers, and you can use as many as you like. But **you always need at least 2 AWS services**
 (3 for a group of 3), however many third-party APIs you use:
 
-- no third-party API: at least 3 AWS services (4 for a group of 3)
-- one or more third-party APIs: at least 2 AWS services (3 for a group of 3)
+- you don't use a third-party API: at least 3 AWS services (4 for a group of 3)
+- you use one or more third-party APIs: at least 2 AWS services (3 for a group of 3)
 
 ### AWS rules
 
@@ -100,6 +96,10 @@ password in it.
 In `## Costs`, estimate what developing and running this app cost on AWS, including all your trial
 and error: one line per service, plus a total, e.g. "Comprehend on ~1,200 words, 10 times: $0.12".
 The total must stay under $5.
+## Example
+
+In earlier years, student created a blog post with their findings and added the code as part of the post. This year you are required to put your findings in the README; the code will be part of the app you write.
+Here is a great example from the past years: https://cosmin-ticu.medium.com/aws-for-political-analysis-2020-romanian-parliamentary-elections-8907f2f52e5a
 
 ## Grading (100 points)
 
