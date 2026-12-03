@@ -19,9 +19,6 @@ Minimal Streamlit apps that call AWS with keys from environment variables, behin
 them as a starting point for the homework, and deploy them to Streamlit Community Cloud.
 
 - [ECBS-5147-DE1-streamlit-s3-list](https://github.com/CEU-Economics-and-Business/ECBS-5147-DE1-streamlit-s3-list): lists your S3 buckets
-- [ECBS-5147-DE1-streamlit-s3-upload](https://github.com/CEU-Economics-and-Business/ECBS-5147-DE1-streamlit-s3-upload): uploads a file to a bucket and lists its files
-
-In-class practice: build the upload app yourself, starting from the list app: [S3_UPLOAD_PRACTICE.md](S3_UPLOAD_PRACTICE.md).
 
 ## Setting environment variables
 
@@ -53,4 +50,5 @@ run `uv run --env-file .env streamlit run streamlit_app.py`.
 
 ## Homework
 
-[ASSIGNMENT.md](ASSIGNMENT.md)
+- Homework 3 (weight 0.5): [S3_UPLOAD_ASSIGNMENT.md](S3_UPLOAD_ASSIGNMENT.md)
+- Homework 4 (weight 1.5): [ASSIGNMENT.md](ASSIGNMENT.md)
