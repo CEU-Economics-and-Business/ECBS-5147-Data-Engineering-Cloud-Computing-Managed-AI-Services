@@ -1,4 +1,4 @@
-# Grader for Homework 3 (`serverless/ASSIGNMENT.md`)
+# Grader for Homework 4 (`serverless/ASSIGNMENT.md`)
 
 Static checks on the cloned repository plus AWS lookups (CloudTrail event history, IAM access
 keys). Student code is never executed. Needs the admin profile:

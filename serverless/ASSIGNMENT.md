@@ -1,6 +1,8 @@
-# Homework 3: Research a topic with an AWS-powered analysis app
+# Homework 4: Research a topic with an AWS-powered analysis app
 
-**Deadline:** Wednesday, 22 December 2026, 23:59 CET<br>
+**Deadline:** Tuesday, 22 December 2026, 23:59 CET<br>
+**Weight:** 1.5, one and a half regular homeworks. Together with Homework 3 (weight 0.5), it
+weighs as much as two regular homeworks.<br>
 **Form Groups of 2** (one group of 3 is OK if the headcount is odd). [Sign up here](https://docs.google.com/spreadsheets/d/1zvGKoXNi3vCgUzMZycDU7LdLgcfcgPtYe3IklaAPAtw/edit?gid=0#gid=0).<br>
 **Effort:** 2-3 hours per person.
 

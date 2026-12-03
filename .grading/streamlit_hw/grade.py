@@ -4,7 +4,7 @@
 # dependencies = ["boto3"]
 # ///
 """
-Grade Homework 3 (serverless/ASSIGNMENT.md) by reading the repository and AWS, never the UI.
+Grade Homework 4 (serverless/ASSIGNMENT.md) by reading the repository and AWS, never the UI.
 
 Student code is never executed: the repository is cloned and analysed as text. AWS checks
 (CloudTrail call counts, the dedicated app key) use the admin profile.
