@@ -63,7 +63,7 @@ MODEL_ID_RE = re.compile(
 REGION_RE = re.compile(r"""["']((?:us|eu|ap|ca|sa|me|af|il|mx)-(?:north|south|east|west|central|northeast|southeast|northwest|southwest)-\d)["']""")
 CLIENT_RE = re.compile(r"""\.client\(\s*(?:service_name\s*=\s*)?["']([a-z0-9-]+)["']""")
 README_SECTIONS = ["Team", "App", "Problem", "Data", "Method", "Results", "Conclusion", "Costs"]
-SERVICE_WORDS = re.compile(r"bedrock|comprehend|translate|transcribe|textract|rekognition|polly", re.I)
+SERVICE_WORDS = re.compile(r"bedrock|comprehend|translate|transcribe|textract|rekognition|polly|\bs3\b", re.I)
 
 SECRET_PATTERNS = [
     ("AWS access key ID", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
