@@ -32,12 +32,12 @@
 | Points | Requirement |
 |--------|-------------|
 | 1 | `lambda_extract_views.py` exists (as .py file, not notebook) |
-| 2 | Lambda has `lambda_handler(event, context)` function |
+| 2 | Lambda has `handler(event, context)` function |
 | 2 | Lambda fetches from Wikipedia API and uploads to S3 |
 | 1 | Lambda handles optional `date` parameter from event |
 | 1 | Lambda defaults to 21 days ago when no date provided |
 | 1 | Lambda deployed with correct name `WikiViewsLambda<Username>` |
-| 1 | Lambda uses Python 3.13 runtime with AWSSDKPandas layer |
+| 1 | Lambda uses Python 3.13 runtime and `urllib` (no `requests`, no layer) |
 | 1 | Lambda timeout set to 30+ seconds |
 
 ---

@@ -194,19 +194,19 @@ def check_lambda_code(homework_dir: Path, username: str):
     filepath = homework_dir / "lambda_extract_views.py"
     content = filepath.read_text()
 
-    # Check for lambda_handler function
-    if "def lambda_handler" not in content:
-        fail_mark("lambda_handler function not found")
+    # Check for the handler function (lambda_handler is accepted for older submissions)
+    if "def handler(" not in content and "def lambda_handler(" not in content:
+        fail_mark("handler function not found")
         print_error(
-            "Missing lambda_handler function",
-            "Your Lambda code must contain a function named 'lambda_handler'.\n"
+            "Missing handler function",
+            "Your Lambda code must contain a function named 'handler'.\n"
             "This is the entry point that AWS Lambda calls when invoking your function.\n\n"
             "See Part 3 of the assignment and the edits Lambda for reference.",
         )
-    check_mark("lambda_handler function defined")
+    check_mark("handler function defined")
 
     # Check imports
-    required_imports = ["boto3", "requests", "datetime", "json"]
+    required_imports = ["boto3", "urllib.request", "datetime", "json"]
     for imp in required_imports:
         if f"import {imp}" not in content:
             fail_mark(f"Missing import: {imp}")
@@ -215,7 +215,19 @@ def check_lambda_code(homework_dir: Path, username: str):
                 f"Your Lambda code should import '{imp}'.\n"
                 "Look at the edits Lambda (lambda_extract_edits.py) for reference.",
             )
-    check_mark("Required imports present (boto3, requests, datetime, json)")
+    check_mark("Required imports present (boto3, urllib.request, datetime, json)")
+
+    # requests is not part of the Lambda Python runtime, so it fails on import there
+    if "import requests" in content or "from requests" in content:
+        fail_mark("Lambda code imports requests")
+        print_error(
+            "requests is not available in Lambda",
+            "The Lambda Python runtime only ships the standard library and boto3,\n"
+            "so 'import requests' fails when the function starts.\n\n"
+            "Use urllib.request from the standard library instead.\n"
+            "Look at the edits Lambda (lambda_extract_edits.py) for reference.",
+        )
+    check_mark("No requests import (urllib is used instead)")
 
     # Check bucket reference
     bucket_name = f"{username}-wikidata"
@@ -494,19 +506,6 @@ def check_lambda_config(session: boto3.Session, username: str):
             "This role provides S3 write access needed to upload data.",
         )
     check_mark("Execution role is LambdaS3ExecutionRole")
-
-    # Check for layer
-    layers = config.get("Layers", [])
-    has_pandas_layer = any("AWSSDKPandas" in layer.get("Arn", "") for layer in layers)
-    if not has_pandas_layer:
-        fail_mark("AWSSDKPandas layer not attached")
-        print_error(
-            "Missing Lambda layer",
-            "Your Lambda should have the 'AWSSDKPandas-Python313' layer attached.\n\n"
-            "Add this in the Lambda console under Layers -> Add a layer.\n"
-            "Select 'AWS layers' and choose AWSSDKPandas-Python313 (version 5).",
-        )
-    check_mark("AWSSDKPandas layer attached")
 
 
 # =============================================================================

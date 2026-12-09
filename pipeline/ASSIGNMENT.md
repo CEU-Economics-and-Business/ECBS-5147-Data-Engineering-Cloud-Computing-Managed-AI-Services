@@ -2,6 +2,8 @@
 
 Build a data pipeline for Wikipedia page views, similar to what we did for edits.
 
+** THIS YEAR THIS IS AN UNGRADED IN-CLASS EXERCISE**
+
 ## Overview
 
 You will:
@@ -49,11 +51,13 @@ Look at `2_raw_edits.sql` and `3_edits_view.sql` for reference. Your table colum
 1. Create `lambda_extract_views.py` (convert the logic of your notebook as we did with _Wikipedia Edits_)
    - The Lambda should default to fetching data from 21 days ago if no date is provided
    - Accept an optional `{"date": "YYYY-MM-DD"}` parameter to fetch a specific date
+   - Name the entry point `handler(event, context)`
+   - Call the API with `urllib.request` instead of `requests`: the Lambda Python runtime only ships the standard library and `boto3`, so `import requests` fails there. See `lambda_extract_edits.py` for reference
 
 2. Deploy to AWS Lambda
    - **Function name:** `WikiViewsLambda<Username>` (e.g., `WikiViewsLambdaJohndoe`)
    - **Runtime:** Python 3.13
-   - Once you created the function, add the `AWSSDKPandas-Python313` layer (from AWS layers, latest version)
+   - In _Code_ -> _Runtime settings_, click _Edit_ and set the handler to `<file name without .py>.handler` (e.g., `lambda_function.handler`)
    - In _Configuration_ -> _Permissions_, click _Edit_, choose _Use an existing role_ and select `LambdaS3ExecutionRole` (this is a role with S3 write access)
    - In _General Configuration_, set timeout to 30 seconds
 
